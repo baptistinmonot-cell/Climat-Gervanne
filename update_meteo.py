@@ -3,8 +3,9 @@ import requests
 import pandas as pd
 from pathlib import Path
 
-# 1. Charger les normales 1993-2013 figées
+# 1. Charger les normales 1993-2013 figées + l'historique 1993-2024
 normales = json.loads(Path("normales_beaufort.json").read_text(encoding="utf-8"))
+historique = json.loads(Path("historique_beaufort.json").read_text(encoding="utf-8")) if Path("historique_beaufort.json").exists() else {}
 
 # 2. Trouver l'URL du fichier le plus récent ("latest") pour le département 26
 api_url = "https://www.data.gouv.fr/api/1/datasets/donnees-climatologiques-de-base-horaires/"
@@ -43,6 +44,10 @@ donnees_annees = {
     str(a): df_jour[df_jour["annee"] == a].set_index("mmdd")["T"].round(1).to_dict()
     for a in annees_disponibles
 }
+
+# Fusionner l'historique figé (1993-2024) avec les années récentes (2025-2026)
+donnees_annees = {**historique, **donnees_annees}
+annees_disponibles = sorted([int(a) for a in donnees_annees.keys()], reverse=True)
 
 # 5. Préparer les données JSON pour la page HTML
 normales_json = json.dumps(normales)
